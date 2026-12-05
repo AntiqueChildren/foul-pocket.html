@@ -1,123 +1,55 @@
-<!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ファール位置</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0; min-height: 100vh; min-height: 100svh; padding: 16px;
-  display: grid; place-items: center;
-  background: #101819; color: #eef5ed; font: 16px system-ui, sans-serif;
-}
-main { width: min(100%, 880px); }
-h1 { font-size: clamp(22px, 4vw, 32px); margin: 0 0 14px; }
 .table {
-  aspect-ratio: 2 / 1; padding: 8px;
-  display: grid; grid-template: repeat(2, 1fr) / repeat(3, 1fr);
-  background: #92ce54; border: 10px solid #35543c; border-radius: 22px;
+  position: relative;
 }
+
 .pocket {
-  display: grid; place-items: center; justify-self: center; align-self: start;
-  width: clamp(34px, 8vw, 64px); aspect-ratio: 1;
-  border: 3px solid #213748; border-radius: 50%;
-  background: #354944; color: white;
-  font-size: clamp(18px, 4vw, 30px); font-weight: 800;
+  width: clamp(40px, 9vw, 72px);
+  font-size: clamp(21px, 4.5vw, 34px);
 }
-.pocket:nth-child(n+4) { align-self: end; }
-.pocket:nth-child(3n+1) { justify-self: start; }
-.pocket:nth-child(3n) { justify-self: end; }
+
+/* 現在の穴だけに、明るい輪と暗い外枠を付ける */
 .pocket.current {
-  background: #ffec38; color: #171b0f;
-  outline: 3px solid #fff6aa; outline-offset: 2px;
+  outline: 2px solid #fff8cb;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #31472a;
 }
-.pocket.next { background: #ffac39; color: #171b0f; }
-.controls {
-  display: grid; grid-template-columns: auto 1fr auto;
-  gap: 12px; align-items: center; margin-top: 16px; text-align: center;
+
+/* 台の向きを示す左矢印と白球 */
+.table::before,
+.table::after {
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
 }
-button {
-  width: clamp(54px, 12vw, 80px); aspect-ratio: 1;
-  border: 0; border-radius: 50%; background: #ecf3ef; color: #233530;
-  font: 700 clamp(30px, 6vw, 46px)/1 system-ui;
-  cursor: pointer; touch-action: manipulation;
+
+.table::before {
+  content: "←";
+  left: calc(50% - 5px);
+  transform: translate(-100%, -50%);
+  color: #24492f;
+  font-size: clamp(30px, 6vw, 54px);
+  font-weight: 800;
+  line-height: 1;
+  animation: arrow-color 2.6s ease-in-out infinite alternate;
 }
-#forward { background: #487fb9; color: white; }
-button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
-strong {
-  display: block; color: #ffec38;
-  font-size: clamp(28px, 7vw, 54px); line-height: 1.1;
+
+.table::after {
+  content: "";
+  left: calc(50% + 5px);
+  transform: translateY(-50%);
+  width: clamp(20px, 3.6vw, 32px);
+  aspect-ratio: 1;
+  border: 2px solid #25382b;
+  border-radius: 50%;
+  background: #fff;
 }
-small { display: block; margin-top: 4px; color: #ffc367; }
-#storage { text-align: center; }
+
+@keyframes arrow-color {
+  to { color: #315983; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table::before { animation: none; }
+}
 </style>
-</head>
-<body>
-<main>
-  <h1>ファール位置</h1>
-  <div class="table" role="group" aria-label="ビリヤード台のポケット">
-    <span class="pocket">1</span>
-    <span class="pocket">3</span>
-    <span class="pocket">5</span>
-    <span class="pocket">2</span>
-    <span class="pocket">4</span>
-    <span class="pocket">6</span>
-  </div>
-  <div class="controls">
-    <button id="back" type="button" aria-label="前のポケットに戻す">−</button>
-    <div aria-live="polite">
-      現在のファール位置
-      <strong id="current">5</strong>
-      <small id="next">次は 6</small>
-    </div>
-    <button id="forward" type="button" aria-label="次のポケットに進む">＋</button>
-  </div>
-  <p id="storage" role="status" hidden>このブラウザでは位置を保存できません。</p>
-</main>
-<script>
-const storageKey = 'billiards.foul-pocket.v1';
-const pockets = document.querySelectorAll('.pocket');
-const currentLabel = document.getElementById('current');
-const nextLabel = document.getElementById('next');
-const storageNotice = document.getElementById('storage');
-let current = 5;
-
-try {
-  const saved = Number(localStorage.getItem(storageKey));
-  if (Number.isInteger(saved) && saved >= 1 && saved <= 6) current = saved;
-} catch {
-  storageNotice.hidden = false;
-}
-
-function wrap(number) {
-  return (number + 5) % 6 + 1;
-}
-
-function render() {
-  const next = wrap(current + 1);
-  currentLabel.textContent = current;
-  nextLabel.textContent = '次は ' + next;
-  for (const pocket of pockets) {
-    const number = Number(pocket.textContent);
-    pocket.classList.toggle('current', number === current);
-    pocket.classList.toggle('next', number === next);
-  }
-}
-
-function move(step) {
-  current = wrap(current + step);
-  render();
-  try {
-    localStorage.setItem(storageKey, String(current));
-  } catch {
-    storageNotice.hidden = false;
-  }
-}
-
-document.getElementById('back').addEventListener('click', () => move(-1));
-document.getElementById('forward').addEventListener('click', () => move(1));
-render();
-</script>
-</body>
-</html>
